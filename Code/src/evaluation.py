@@ -12,9 +12,8 @@
 # 2026); the function bodies are to be written by the group.
 
 from pathlib import Path
-
 import numpy as np
-
+import json 
 from src.data import N_CLASSES, N_SAMPLES
 
 CODE_DIR = Path(__file__).resolve().parents[1]
@@ -112,9 +111,20 @@ def save_config(method, config, configs_dir=CONFIGS_DIR):
     e.g. {"seed": 2026, "eta": 1e-3, "lambda": 1e-4, "layers": [100]}.
     Hint: the json module (json.dump).
     """
-    raise NotImplementedError
+    configs_dir = Path(configs_dir)
+    configs_dir.mkdir(parents=True, exist_ok=True)
+    file_path = configs_dir / f'{method}.json'
+
+    with open(file_path, 'w') as f:
+        json.dump(config, f, indent=4)
 
 
 def load_config(method, configs_dir=CONFIGS_DIR):
     """Read configs/<method>.json back as a dict."""
-    raise NotImplementedError
+    configs_dir = Path(configs_dir)
+    file_path = configs_dir / f'{method}.json'
+
+    with open(file_path, "r") as f:
+        config = json.load(f)
+
+    return config 
