@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data: downloaded by src/data.py, never committed
+Code/data/*
+!Code/data/.gitkeep
+
+# PyTorch checkpoints (results/*.npz ARE committed)
+*.pt
+*.pth
+
+# Personal scratch work, never committed
+scratch/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
