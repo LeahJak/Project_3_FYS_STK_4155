@@ -1,8 +1,6 @@
 # Data loading for OrganAMNIST, and general helpers carried over from Project 2.
-# Everyone loads data from here so it is identical across the group.
-#
 # Skeleton: function names and docstrings suggested by an LLM (Claude, November
-# 2026); the function bodies are to be written by the group.
+# 2026)
 
 import hashlib  # digital fingerprint 
 import urllib.request
@@ -125,10 +123,10 @@ def load_test(flatten=True, scale=True):
 
 def class_counts(y):
     """
-    Number of samples in each of the 11 classes, e.g. as a dict {label name: count}.
-    Hint: np.bincount with minlength=N_CLASSES.
+    Number of samples in each of the 11 classes, as a dict {label name: count}.
     """
-    raise NotImplementedError
+    counts = np.bincount(np.asarray(y, dtype=int), minlength= N_CLASSES)
+    return dict(zip(LABELS, counts.tolist()))
 
 
 def subset(X, y, n_per_class, rng):
@@ -136,7 +134,24 @@ def subset(X, y, n_per_class, rng):
     Random subset with (at most) n_per_class samples of each class, for fast
     development and hyperparameter searches. Returns X_sub, y_sub, shuffled.
     """
-    raise NotImplementedError
+    y = np.asarray(y) 
+    classes = np.unique(y)  # Find unique classes 
+
+    idx = [] 
+
+    for i in classes:
+        class_idx = np.where(y == i)[0]     # Find indices of samples belonging to i 
+        shuffled_idx = rng.permutation(class_idx)   #Shuffle the classes 
+        selected_idx = shuffled_idx[:n_per_class] # Select n_per_class indices
+        idx.extend(selected_idx) # add the selection to idx 
+
+    idx = rng.permutation(idx)  # Shuffle the indices 
+
+    #Select corresponding samples and labels 
+    X_sub = X[idx]
+    y_sub = y[idx]
+
+    return X_sub, y_sub 
 
 
 # --------------------------------------------------------------------------
