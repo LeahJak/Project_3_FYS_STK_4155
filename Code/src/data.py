@@ -1,8 +1,6 @@
 # Data loading for OrganAMNIST, and general helpers carried over from Project 2.
-# Everyone loads data from here so it is identical across the group.
-#
 # Skeleton: function names and docstrings suggested by an LLM (Claude, November
-# 2026); the function bodies are to be written by the group.
+# 2026)
 
 import hashlib  # digital fingerprint 
 import urllib.request
