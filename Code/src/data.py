@@ -136,7 +136,24 @@ def subset(X, y, n_per_class, rng):
     Random subset with (at most) n_per_class samples of each class, for fast
     development and hyperparameter searches. Returns X_sub, y_sub, shuffled.
     """
-    raise NotImplementedError
+    y = np.asarray(y) 
+    classes = np.unique(y)  # Find unique classes 
+
+    idx = [] 
+
+    for i in classes:
+        class_idx = np.where(y == i)[0]     # Find indices of samples belonging to i 
+        shuffled_idx = rng.permutation(class_idx)   #Shuffle the classes 
+        selected_idx = shuffled_idx[:n_per_class] # Select n_per_class indices
+        idx.extend(selected_idx) # add the selection to idx 
+
+    idx = rng.permutation(idx)  # Shuffle the indices 
+
+    #Select corresponding samples and labels 
+    X_sub = X[idx]
+    y_sub = y[idx]
+
+    return X_sub, y_sub 
 
 
 # --------------------------------------------------------------------------
