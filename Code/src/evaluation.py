@@ -84,7 +84,6 @@ def load_all_results(results_dir=RESULTS_DIR):
     Suggestion: check that all methods have identical y_test (same images, same order).
     """
     all_results = {}
-
     results_dir = Path(results_dir)
     result_files = results_dir.glob('*.npz')
 
@@ -94,14 +93,15 @@ def load_all_results(results_dir=RESULTS_DIR):
         all_results[method] = results       #put in dictionary 
 
     # Checking the y_test is identical for all methods 
-    methods = list(all_results)
-    y_test_reference = all_results[methods[0]]['y_test']
+    if all_results:
+        methods = list(all_results)
+        y_test_reference = all_results[methods[0]]['y_test']
 
-    for method in methods[1:]:
-        y_test = all_results[method]['y_test']
+        for method in methods[1:]:
+            y_test = all_results[method]['y_test']
 
-        if not np.array_equal(y_test_reference, y_test):
-            raise ValueError('Models have different test labels or ordering')
+            if not np.array_equal(y_test_reference, y_test):
+                raise ValueError('Models have different test labels or ordering')
 
     return all_results 
 
