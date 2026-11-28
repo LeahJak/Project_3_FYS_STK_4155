@@ -40,12 +40,45 @@ def save_results(method, proba, y_test, train_time, n_params, notes="",
     - Check that proba has shape (N_SAMPLES["test"], N_CLASSES) and rows sum to 1.
     - Save with np.savez_compressed.
     """
-    raise NotImplementedError
+    # Make path, directory if it does not exist , filename 
+    results_dir = Path(results_dir)
+    results_dir.mkdir(parents=True, exist_ok=True)
+    file_path = results_dir / f'{method}.npz'
+    if proba.shape != (N_SAMPLES["test"], N_CLASSES):   #check proba shape
+        raise ValueError("Unexpected shape of proba")
+    if not np.allclose(proba.sum(axis=1), 1.0):         #check probability distribution
+        raise ValueError("Probabilities must sum to 1 for each sample")
+
+    #Save the file 
+    np.savez_compressed(
+    file_path,
+    proba=proba,
+    y_test=y_test,
+    train_time=train_time,
+    n_params=n_params,
+    notes=notes)
 
 
 def load_results(method, results_dir=RESULTS_DIR):
     """Load one method's results, e.g. as a dict with keys proba, y_test, train_time, n_params, notes."""
-    raise NotImplementedError
+    results_dir = Path(results_dir)
+    file_path = results_dir / f'{method}.npz'
+    with np.load(file_path) as data:
+        proba = data['proba']
+        y_test = data['y_test']
+        train_time = data['train_time']
+        n_params = data['n_params']
+        notes = data['notes']
+
+        results = {
+            'proba': proba, 
+            'y_test': y_test,
+            'train_time': train_time,
+            'n_params': n_params,
+            'notes': notes
+        }
+
+    return results 
 
 
 def load_all_results(results_dir=RESULTS_DIR):
