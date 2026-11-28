@@ -35,10 +35,6 @@ def save_results(method, proba, y_test, train_time, n_params, notes="",
     train_time : float. Training time of the final model in seconds.
     n_params : int. Number of trainable parameters (trees: say in notes what was counted).
     notes : str. Anything the comparison person should know.
-
-    Suggestions:
-    - Check that proba has shape (N_SAMPLES["test"], N_CLASSES) and rows sum to 1.
-    - Save with np.savez_compressed.
     """
     # Make path, directory if it does not exist , filename 
     results_dir = Path(results_dir)
@@ -60,7 +56,7 @@ def save_results(method, proba, y_test, train_time, n_params, notes="",
 
 
 def load_results(method, results_dir=RESULTS_DIR):
-    """Load one method's results, e.g. as a dict with keys proba, y_test, train_time, n_params, notes."""
+    """Load one method's results, as a dict with keys proba, y_test, train_time, n_params, notes."""
     results_dir = Path(results_dir)
     file_path = results_dir / f'{method}.npz'
     with np.load(file_path) as data:
@@ -87,7 +83,27 @@ def load_all_results(results_dir=RESULTS_DIR):
 
     Suggestion: check that all methods have identical y_test (same images, same order).
     """
-    raise NotImplementedError
+    all_results = {}
+
+    results_dir = Path(results_dir)
+    result_files = results_dir.glob('*.npz')
+
+    for file_path in result_files:
+        method = file_path.stem             # name is filename 
+        results = load_results(method, results_dir) 
+        all_results[method] = results       #put in dictionary 
+
+    # Checking the y_test is identical for all methods 
+    methods = list(all_results)
+    y_test_reference = all_results[methods[0]]['y_test']
+
+    for method in methods[1:]:
+        y_test = all_results[method]['y_test']
+
+        if not np.array_equal(y_test_reference, y_test):
+            raise ValueError('Models have different test labels or ordering')
+
+    return all_results 
 
 
 def save_config(method, config, configs_dir=CONFIGS_DIR):
