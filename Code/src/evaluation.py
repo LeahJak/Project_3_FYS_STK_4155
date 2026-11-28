@@ -34,7 +34,12 @@ def save_results(method, proba, y_test, train_time, n_params, notes="",
     train_time : float. Training time of the final model in seconds.
     n_params : int. Number of trainable parameters (trees: say in notes what was counted).
     notes : str. Anything the comparison person should know.
+
+    CNN: convert with .detach().cpu().numpy() beofre saving 
     """
+    proba = np.asarray(proba, dtype=np.float64)
+    y_test = np.asarray(y_test).ravel()
+    if len(y_test) != len(proba): raise ValueError('y_test and proba must have same dimensions')
     # Make path, directory if it does not exist , filename 
     results_dir = Path(results_dir)
     results_dir.mkdir(parents=True, exist_ok=True)
@@ -59,11 +64,11 @@ def load_results(method, results_dir=RESULTS_DIR):
     results_dir = Path(results_dir)
     file_path = results_dir / f'{method}.npz'
     with np.load(file_path) as data:
-        proba = data['proba']
-        y_test = data['y_test']
-        train_time = data['train_time']
-        n_params = data['n_params']
-        notes = data['notes']
+        proba = (data['proba'])
+        y_test = (data['y_test'])
+        train_time = float(data['train_time'])
+        n_params = int(data['n_params'])
+        notes = str(data['notes'])
 
         results = {
             'proba': proba, 
@@ -84,7 +89,7 @@ def load_all_results(results_dir=RESULTS_DIR):
     """
     all_results = {}
     results_dir = Path(results_dir)
-    result_files = results_dir.glob('*.npz')
+    result_files = sorted(results_dir.glob('*.npz'))
 
     for file_path in result_files:
         method = file_path.stem             # name is filename 
