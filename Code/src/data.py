@@ -125,10 +125,10 @@ def load_test(flatten=True, scale=True):
 
 def class_counts(y):
     """
-    Number of samples in each of the 11 classes, e.g. as a dict {label name: count}.
-    Hint: np.bincount with minlength=N_CLASSES.
+    Number of samples in each of the 11 classes, as a dict {label name: count}.
     """
-    raise NotImplementedError
+    counts = np.bincount(np.asarray(y, dtype=int), minlength= N_CLASSES)
+    return dict(zip(LABELS, counts.tolist()))
 
 
 def subset(X, y, n_per_class, rng):
