@@ -1,6 +1,11 @@
 # Tree-based ensembles: random forest and gradient boosting.
 # Owner: trees person.
-#
+# Code from the lecture notebooks of weeks 46, 47 and 48 (FYS-STK3155/4155, fall 2026).
+
+import time
+import numpy as np
+from src.data import seed
+
 # Plan (fill in):
 # - Random forest: sklearn.ensemble.RandomForestClassifier.
 #   Hyperparameters: n_estimators, max_depth, max_features (features per split).
@@ -14,3 +19,51 @@
 # - Feature importances: reshape model.feature_importances_ to (28, 28) and plot.
 #
 # Always pass random_state=seed (from src.data) for reproducibility.
+
+SEED = seed
+# Random forest
+def forest_m_scan(Xtr, ytr, ms, B=100):
+    """Out-of-bag accuracy of a random forest for each number of features per split m.
+    From week 46, cancer_study (the m scan)."""
+    from sklearn.ensemble import RandomForestClassifier as SkForest
+    m_oob = []                                   # CHANGED: m_rho (tree correlation) removed
+    for m in ms:
+        f = SkForest(n_estimators=B, max_features=m, oob_score=True, random_state=SEED).fit(Xtr, ytr)
+        m_oob.append(f.oob_score_)
+    return m_oob                                 # CHANGED: the scan is its own function and returns the list
+
+# Gradient boosting
+def boosting_scan(Xtr, ytr, Xval, yval, nus, leaves, M=100):
+    """Validation accuracy of histogram gradient boosting for each learning rate nu
+    and number of leaves per tree. The double loop of week 47 (xgb_cancer) with the
+    model of week 48 (mnist_trees)."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    scan = np.zeros((len(nus), len(leaves)))     # CHANGED: an array for src.plotting.heatmap instead of a dict
+    for i, nu in enumerate(nus):                 # CHANGED: loops over nu and leaves instead of lambda and gamma
+        for j, L in enumerate(leaves):
+            m = HistGradientBoostingClassifier(max_iter=M, learning_rate=nu, max_leaf_nodes=L,
+                                               random_state=SEED).fit(Xtr, ytr)   # CHANGED: nu and L instead of 0.1 and 31
+            scan[i, j] = m.score(Xval, yval)     # CHANGED: validation set instead of the test set
+    return scan
+
+# Final random forest 
+def final_forest(Xtr, ytr, m_best, B=100):
+    """Train the chosen random forest and time it. From week 48, mnist_trees."""
+    from sklearn.ensemble import RandomForestClassifier
+    t0 = time.time()
+    m = RandomForestClassifier(n_estimators=B, max_features=m_best, n_jobs=-1,
+                               random_state=SEED).fit(Xtr, ytr)          # CHANGED: max_features=m_best added
+    train_time = time.time() - t0                # CHANGED: stored instead of out[...] with the test score
+    n_params = sum(t.get_n_leaves() for t in m.estimators_)   # CHANGED: leaves counted (get_n_leaves, as in week 48)
+    return m, train_time, n_params
+
+# Final gradient boosting 
+def final_boosting(Xtr, ytr, nu_best, L_best, M=100):
+    """Train the chosen histogram gradient boosting model and time it. From week 48, mnist_trees."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    t0 = time.time()
+    m = HistGradientBoostingClassifier(max_iter=M, learning_rate=nu_best, max_leaf_nodes=L_best,
+                                       random_state=SEED).fit(Xtr, ytr)  # CHANGED: nu_best and L_best
+    train_time = time.time() - t0                # CHANGED: stored instead of out[...] with the test score
+    n_params = m.n_iter_ * m.n_trees_per_iteration_ * L_best   # CHANGED (new): upper bound on the number of leaves
+    return m, train_time, n_params
