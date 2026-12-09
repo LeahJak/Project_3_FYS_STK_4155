@@ -15,18 +15,26 @@ from src.data import seed, N_CLASSES, make_batches
 
 # DATA
 def get_device():
+    # the fastest available device: NVIDIA GPU (cuda), Apple M chip (mps) or CPU
+
     if torch.cuda.is_available():
         return torch.device("cuda")
     if torch.backends.mps.is_available():
         return torch.device("mps")
     return torch.device("cpu")
 
+
 def standardize_images(X_train, X_other):
+    # standardize images with 1 mean and 1 standard deviation, computed from the training images only
+
     mean = float(np.mean(X_train))
     std = float(np.std(X_train))
     return (X_train - mean) / std, (X_other - mean) / std, mean, std
 
+
 def to_tensors(X, y=None):
+    # NumPy images (n ,28, 28) --> float32 tensor (n, 1, 28, 28)
+
     X_t = torch.tensor(np.asarray(X), dtype=torch.float32).unsqueeze(1)
     if y is None:
         return X_t
@@ -36,16 +44,167 @@ def to_tensors(X, y=None):
 
 # MODEL
 def build_cnn(n_filters=(32,64), kernel_size=3, n_dense=1024, dropout=0.5, head="dense", n_classes=N_CLASSES, image_size=28, seed=seed):
-    if kernel_size % 2 != 1:
+    # A stack of convolutional blocks Conv2d --> ReLU --> MaxPool2d(2), followed by a head
+    # params:
+    # n_filters - number of filters K in conv block
+    # kernel_size - filter size F (odd)
+    # n_dense - nodes in the hidden dense layer
+    # dropout - dropout probability before the output layer
+    # head - "dense" --> flatten - Dense(n_dense) - ReLU - Dropout - Dense(n_classes)
+    #      - "gap" --> global avg pooling of every feature map - Dense(n_classes)
+    #         GAP removes where in the picture the feature was found
+    # seed - seed for the initial weights
+    
+    if kernel_size % 2 != 1: 
         raise ValueError("kernel_size must be odd for 'same' padding")
     if head not in ("dense", "gap"):
         raise ValueError("head must be 'dense' or 'gap")
 
-    torch.manual_seed(seed)
+    torch.manual_seed(seed) # reproducible initial weights
     layers = []
     c_in, size = 1, image_size
+
     for k in n_filters:
-        layers += [nn.Conv2d(c_in, k, kernel_size, padding=kernel_size // 2), nn.ReLU()]
+        # padding - keeping the size in each convlution
+        layers += [nn.Conv2d(c_in, k, kernel_size, padding= kernel_size//2), nn.ReLU(), nn.MaxPool2d(2, 2)]
+        c_in, size =  k, size//2 # depth becomes K, size is halved
+    
+    if head == "gap":
+        layers += [nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(c_in, n_classes)]
+    elif n_dense:
+        layers += [nn.Flatten(), nn.Linear(c_in * size * size, n_dense), nn.ReLU(), nn.Dropout(dropout), nn.Linear(n_dense, n_classes)]
+    else:
+        layers += [nn.Flatten(), nn.Linear(c_in * size * size, n_classes)]
+    return nn.Sequential(*layers)
+
+
+def count_params(model):
+    # nymber of trainable params
+    # for a layer: (F * F * D_in) * K + K
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+
+def layer_summary(model, image_size=28):
+    # output shape and number of params of every layer
+    # for the parameter table in the report (compare with the formula W2 = (W1 - F + 2P) / S + 1 by hand). Returns a list of (layer name, output shape, parameters).
+    
+    device = next(model.parameters()).device
+    x = torch.zeros(1, 1, image_size, image_size, device=device)
+    rows = []
+    model.eval()
+    with torch.no_grad():
+        for layer in model:
+            x = layer(x)
+            n = sum(p.numel() for p in layer.paraleters())
+            rows.append((layer.__class__.__name__, tuple(x.shape[1:]), n))
+    
+    return rows
+
+
+# TRAINING AND PREDICTION
+def evaluate(model, X, y, lossf, batch_size=1000):
+    # mean loss and accuracy on (X, y) with dropout off and no gradients
+    device = next(model.parameters()).device
+    model.eval()
+    total_loss, correct = 0.0, 0
+
+    with torch.no_grad():
+        for i in range(0, len(X), batch_size):
+            xb, yb = X[i:i + batch_size].to(device), y[i:i + batch_size].to(device)
+            logits = model(xb)
+            total_loss += lossf(logits, yb).item() * len(xb)
+            correct += (logits.argmax(1) == yb).sum().item()
+    return total_loss / len(X), correct / len(X)
+
+
+def train_cnn(model, X_train, y_train, X_val=None, y_val=None, lr=1e-3, weight_decay=0.0, epochs=10, batch_size=64, patience=None, rng=None, device=None, verbose=True):
+    # train with Adam on shuffled minibatches and the softmax cross entropy
+    # params:
+    # lr - Adam learning rate
+    # weight decay - L2 penalty in Adam
+    # patience - early stopping
+    # rng - NumPy generator for the minibatches 
+    # train_time - training time in sec (without the validation passes)
+
+    device = get_device() if device is None else device
+    rng = np.random.default_rng(seed) if rng is None else rng
+    torch.manual_seed(seed)
+    model.to(device)
+    opt = torch.optim.Adam(model.parameters(), lr = lr, weight_decay=weight_decay)
+    lossf = nn.CrossEntropyLoss() # expects logits and applies the softmax
+
+    use_val = X_val is not None
+    history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": [], "best_epoch": epochs}
+    best_loss, best_state, bad_epochs = np.inf, None, 0
+    train_time = 0.0
+    n = len(X_train)
+
+    for epoch in range(1, epochs + 1):
+        t0 = time.time()
+        model.train() # dropout --> on
+        run_loss, run_correct = 0.0, 0
+
+        for idx in make_batches(n, batch_size, rng):
+            idx = torch.from_numpy(idx)
+            xb, yb = X_train[idx].to(device), y_train[idx].to(device)
+            opt.zero_grad(set_to_none=True)
+            logits = model(xb)
+            loss = lossf(logits, yb)
+            loss.backward() # backpropagation by automatic differentiation
+            opt.step()
+            run_loss += loss.item() * len(idx)
+            run_correct += (logits.argmax(1) == yb).sum().item()
+        
+        train_time += time.time() - t0
+        history["train_loss"].append(run_loss / n)
+        history["train_acc"].append(run_correct / n)
+
+        msg = f"epoch {epoch:3d}: train loss {run_loss / n :.4f}, acc {run_correct / n :.4f}"
+
+        if use_val:
+            val_loss, val_acc = evaluate(model, X_val, y_val, lossf)
+            history["val_loss"].append(val_loss)
+            history["val_acc"].append(val_acc)
+            msg += f"| val loss {val_loss :.4f}, acc {val_acc :.4f}"
+
+            if patience is not None:
+                if val_loss < best_loss:
+                    best_loss, bad_epochs = val_loss, 0
+                    best_state = copy.deepcopy(model.state_dict())
+                    history["best_epoch"] = epoch
+                else:
+                    bad_epochs += 1
+
+        if verbose:
+            print(msg + f"({train_time:.0f}s)")
+        if use_val and patience is not None and bad_epochs >= patience:
+            if verbose:
+                print(f"early stopping: best epoch {history["best_epoch"]}")
+            break
+
+    if best_state is not None:
+        model.load_state_dict(best_state) # weights of the best validation epoch
+    
+    return history, train_time
+        
+        
+
+def predict_prob(model, X, batch_size=1000):
+    # class probabilities
+    # # rows summing to 1
+    # dropout --> off
+    device = next(model.parameters()).device
+    model.eval()
+    out = []
+
+    with torch.no_grad():
+        for i in range(0, len(X), batch_size):
+            out.append(torch.softmax(model(X[i:i + batch_size].to(device)), dim=1).cpu())
+    
+    return torch.cat(out).numpy().astype(np.float64)
+
+
+# WHAT THE NETWORK HAS LEARNED
 
 # Plan (fill in):
 # - Input: src.data.load_train_val(flatten=False) gives (n, 28, 28);
