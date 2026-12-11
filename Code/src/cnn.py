@@ -1,5 +1,14 @@
 # Convolutional neural network in PyTorch.
-# Owner: CNN person.
+# 
+#   Conv(32, 3x3, P=1) - ReLU - MaxPool 2x2 - Conv(64, 3x3, P=1) - ReLU - MaxPool 2x2
+#   - Flatten - Dense 1024 - ReLU - Dropout 0.5 - Dense 11 (logits),
+# trained with Adam (lr 1e-3) on minibatches of 64.
+#
+# Reused from the shared code:
+#   - src.data.seed, N_CLASSES       : same seed and number of classes as everybody else
+#   - src.data.make_batches          : the same shuffled minibatches as NeuralNetwork.train (Project 2)
+#   - src.data.scale_data            : same interface (X_train, X_other) -> (.., .., mean, std)
+#                                      copied by standardize_images below
 
 import copy
 import time
@@ -32,6 +41,8 @@ def standardize_images(X_train, X_other):
     return (X_train - mean) / std, (X_other - mean) / std, mean, std
 
 
+# - Input: src.data.load_train_val(flatten=False) gives (n, 28, 28);
+#   convert with torch.tensor(X, dtype=torch.float32).unsqueeze(1) -> (n, 1, 28, 28).
 def to_tensors(X, y=None):
     # NumPy images (n ,28, 28) --> float32 tensor (n, 1, 28, 28)
 
@@ -43,6 +54,9 @@ def to_tensors(X, y=None):
 
 
 # MODEL
+
+# - Model: a few Conv2d -> ReLU -> MaxPool2d blocks, then Linear layers with 11 outputs. 
+
 def build_cnn(n_filters=(32,64), kernel_size=3, n_dense=1024, dropout=0.5, head="dense", n_classes=N_CLASSES, image_size=28, seed=seed):
     # A stack of convolutional blocks Conv2d --> ReLU --> MaxPool2d(2), followed by a head
     # params:
@@ -77,12 +91,15 @@ def build_cnn(n_filters=(32,64), kernel_size=3, n_dense=1024, dropout=0.5, head=
         layers += [nn.Flatten(), nn.Linear(c_in * size * size, n_classes)]
     return nn.Sequential(*layers)
 
+# - Number of parameters: sum(p.numel() for p in model.parameters() if p.requires_grad).
 
 def count_params(model):
     # nymber of trainable params
     # for a layer: (F * F * D_in) * K + K
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
 
+
+# - Hyperparameters: learning rate, number of filters, kernel size, depth, dropout / weight decay. 
 
 def layer_summary(model, image_size=28):
     # output shape and number of params of every layer
@@ -95,7 +112,7 @@ def layer_summary(model, image_size=28):
     with torch.no_grad():
         for layer in model:
             x = layer(x)
-            n = sum(p.numel() for p in layer.paraleters())
+            n = sum(p.numel() for p in layer.parameters())
             rows.append((layer.__class__.__name__, tuple(x.shape[1:]), n))
     
     return rows
@@ -117,6 +134,8 @@ def evaluate(model, X, y, lossf, batch_size=1000):
     return total_loss / len(X), correct / len(X)
 
 
+
+# - Training loop with Adam, minibatches, early stopping on the validation set.
 def train_cnn(model, X_train, y_train, X_val=None, y_val=None, lr=1e-3, weight_decay=0.0, epochs=10, batch_size=64, patience=None, rng=None, device=None, verbose=True):
     # train with Adam on shuffled minibatches and the softmax cross entropy
     # params:
@@ -188,6 +207,8 @@ def train_cnn(model, X_train, y_train, X_val=None, y_val=None, lr=1e-3, weight_d
     return history, train_time
         
         
+#   Use nn.CrossEntropyLoss (it applies the softmax itself, so
+#   apply torch.softmax to the outputs before saving probabilities).
 
 def predict_prob(model, X, batch_size=1000):
     # class probabilities
@@ -205,36 +226,35 @@ def predict_prob(model, X, batch_size=1000):
 
 
 # WHAT THE NETWORK HAS LEARNED
-
-# Plan (fill in):
-# - Input: src.data.load_train_val(flatten=False) gives (n, 28, 28);
-#   convert with torch.tensor(X, dtype=torch.float32).unsqueeze(1) -> (n, 1, 28, 28).
-
-
-# - Model: a few Conv2d -> ReLU -> MaxPool2d blocks, then Linear layers with
-#   11 outputs. Use nn.CrossEntropyLoss (it applies the softmax itself, so
-#   apply torch.softmax to the outputs before saving probabilities).
+def first_layer_filters(model):
+    # the learned filters of the 1st convolution layer, as NumPy array (K, F, F)
+    conv = next(layer for layer in model if isinstance(layer, nn.Conv2d))
+    return conv.weight.detach().cpu().numpy()[:, 0]
 
 
-# - Training loop with Adam, minibatches, early stopping on the validation set.
+def feature_maps(model, x):
+    # feature maps of one image after every convolution + ReLU (before the pooling)
+    # x - tensor (1, 1, 28, 28)
+    # Returns a list with one NumPy array (K, H, W) per conv block
+    device = next(model.parameters()).device
+    x = x.to(device)
+    maps, after_conv = [], False
+    model.eval()
+
+    with torch.no_grad():
+        for layer in model:
+            if isinstance(layer, (nn.Flatten, nn.AdaptiveAvgPool2d)):
+                break # the head: no more feature
+
+            x = layer(x)
+            if isinstance(layer, nn.ReLU) and after_conv:
+                maps.append(x[0].cpu().numpy())
+
+            after_conv = isinstance(layer, nn.Conv2d)
+    return maps
 
 
-# - Do NOT use horizontal flips as augmentation: they turn left organs into
-#   right organs (femur, kidney, lung) while keeping the label.
 
 
-# - Hyperparameters: learning rate, number of filters, kernel size, depth,
-#   dropout / weight decay. Heat maps or curves with src.plotting.
 
 
-# - Number of parameters: sum(p.numel() for p in model.parameters() if p.requires_grad).
-
-
-# - Final run: probabilities on the full test set -> src.evaluation.save_results(
-#       "cnn", proba, y_test, train_time, n_params).
-
-
-# - Figures: learned filters of the first layer and a few feature maps.
-#
-
-# Seeds: torch.manual_seed(seed) and np.random.default_rng(seed), seed from src.data.
