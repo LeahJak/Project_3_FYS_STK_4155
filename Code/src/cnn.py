@@ -131,6 +131,7 @@ def train_cnn(model, X_train, y_train, X_val=None, y_val=None, lr=1e-3, weight_d
     # params:
     # lr - Adam learning rate
     # weight decay - L2 penalty in Adam
+    # It equals "true" weight decay only for plain SGD
     # patience - early stopping
     # rng - NumPy generator for the minibatches 
     # train_time - training time in sec (without the validation passes)
