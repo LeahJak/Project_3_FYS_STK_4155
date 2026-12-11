@@ -16,9 +16,6 @@ import numpy as np
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
-import torch.optim as optim
-from torchvision import datasets, transforms
 
 from src.data import seed, N_CLASSES, make_batches
 
@@ -153,7 +150,7 @@ def train_cnn(model, X_train, y_train, X_val=None, y_val=None, lr=1e-3, weight_d
     lossf = nn.CrossEntropyLoss() # expects logits and applies the softmax
 
     use_val = X_val is not None
-    history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": [], "best_epoch": epochs}
+    history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": [], "epoch_time":[], "best_epoch": epochs}
     best_loss, best_state, bad_epochs = np.inf, None, 0
     train_time = 0.0
     n = len(X_train)
@@ -173,8 +170,10 @@ def train_cnn(model, X_train, y_train, X_val=None, y_val=None, lr=1e-3, weight_d
             opt.step()
             run_loss += loss.item() * len(idx)
             run_correct += (logits.argmax(1) == yb).sum().item()
-        
-        train_time += time.time() - t0
+
+        epoch_time = time.time() - t0
+        train_time += epoch_time
+        history["epoch_time"].append(epoch_time)
         history["train_loss"].append(run_loss / n)
         history["train_acc"].append(run_correct / n)
 
