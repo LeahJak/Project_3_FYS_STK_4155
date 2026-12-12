@@ -126,7 +126,7 @@ def evaluate(model, X, y, loss_fn, batch_size=1000):
 
 
 # - Training loop with Adam, minibatches, early stopping on the validation set.
-def train_cnn(model, X_train, y_train, X_val=None, y_val=None, lr=1e-3, weight_decay=0.0, epochs=10, batch_size=64, patience=None, rng=None, device=None, verbose=True):
+def train_cnn(model, X_train, y_train, X_val=None, y_val=None, lr=1e-3, weight_decay=0.0, epochs=10, batch_size=64, patience=None, rng=None, device=None, verbose=True, seed=seed):
     # train with Adam on shuffled minibatches and the softmax cross entropy
     # params:
     # lr - Adam learning rate
