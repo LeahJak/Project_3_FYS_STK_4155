@@ -21,16 +21,15 @@ from src.data import seed
 # Always pass random_state=seed (from src.data) for reproducibility.
 
 SEED = seed
-# Random forest
-def forest_m_scan(Xtr, ytr, ms, B=100):
-    """Out-of-bag accuracy of a random forest for each number of features per split m.
-    From week 46, cancer_study (the m scan)."""
-    from sklearn.ensemble import RandomForestClassifier as SkForest
-    m_oob = []                                   # CHANGED: m_rho (tree correlation) removed
-    for m in ms:
-        f = SkForest(n_estimators=B, max_features=m, oob_score=True, random_state=SEED).fit(Xtr, ytr)
-        m_oob.append(f.oob_score_)
-    return m_oob                                 # CHANGED: the scan is its own function and returns the list
+# Random forest, used code from week 46 lectures.
+def forest_m_scan(Xtr, ytr, ms, B=100): # training images, true organs, list of m values and 100 trees as input
+    """Out-of-bag accuracy of a random forest for each number of features per split m."""
+    from sklearn.ensemble import RandomForestClassifier as SkForest # scikit learns random forest 
+    m_oob = []                                   # To be filled with one accuracy per m, removed m_rho since we're only interested in accuracy
+    for m in ms: 
+        f = SkForest(n_estimators=B, max_features=m, oob_score=True, random_state=SEED).fit(Xtr, ytr) # build forest with specific m value
+        m_oob.append(f.oob_score_) #  add fraction of correct out-of-bag predictions (accuracy for this specific m) to list
+    return m_oob                                 # return accuracy list, one accuracy for each m
 
 # Gradient boosting
 def boosting_scan(Xtr, ytr, Xval, yval, nus, leaves, M=100):
