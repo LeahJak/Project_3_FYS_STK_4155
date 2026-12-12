@@ -94,7 +94,8 @@ def count_params(model):
 # - Hyperparameters: learning rate, number of filters, kernel size, depth, dropout / weight decay. 
 def layer_summary(model, image_size=28):
     # output shape and number of params of every layer
-    # for the parameter table in the report (compare with the formula W2 = (W1 - F + 2P) / S + 1 by hand). Returns a list of (layer name, output shape, parameters).
+    # for the parameter table in the report (compare with the formula W2 = (W1 - F + 2P) / S + 1 by hand). 
+    # Returns a list of (layer name, output shape, parameters).
     
     device = next(model.parameters()).device
     x = torch.zeros(1, 1, image_size, image_size, device=device)

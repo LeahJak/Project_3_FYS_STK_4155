@@ -25,7 +25,7 @@ def toy_data(n_per_class=5, n_classes=11, seed=2026):
     return np.array(X), np.array(y)
 
 
-def shape_and_parameter_count():
+def test_shape_and_parameter_count():
     # Every output size follows W2 = (W1 - F + 2P)/S + 1 and pooling halves it
     # every parameter count follows (F*F*D_in)*K + K, or n_in*n_out + n_out for a dense layer
 
@@ -40,7 +40,7 @@ def shape_and_parameter_count():
     assert count_params(build_cnn(head="gap")) == 320 + 18_496 + 64 * 11 + 11
 
 
-def probability_validation():
+def test_probability_validation():
     # predict_prob gives what save_results expects: (n, 11), non-negative, rows summing to 1
     X, _ = toy_data(n_per_class=1)
     prob = predict_prob(build_cnn(), to_tensors(X))
@@ -49,7 +49,7 @@ def probability_validation():
     assert np.allclose(prob.sum(axis=1), 1.0)
 
 
-def same_seed_and_result():
+def test_same_seed_and_result():
     # Testing that two runs with the same seed give identical predictions 
     X, y = toy_data()
     X_t, y_t = to_tensors(X, y)
@@ -61,7 +61,7 @@ def same_seed_and_result():
     assert np.array_equal(probas[0], probas[1])
 
 
-def simple_problem_learning():
+def test_simple_problem_learning():
     # easy learning problem 
     # --> training loss falls and the training data are correctly classified 
     # --> the training loop and backpropagation work
