@@ -191,7 +191,7 @@ def train_cnn(model, X_train, y_train, X_val=None, y_val=None, lr=1e-3, weight_d
             print(msg + f"({train_time:.0f}s)")
         if use_val and patience is not None and bad_epochs >= patience:
             if verbose:
-                print(f"early stopping: best epoch {history["best_epoch"]}")
+                print(f'early stopping: best epoch {history["best_epoch"]}')
             break
 
     if best_state is not None:
