@@ -197,7 +197,11 @@ def train_cnn(model, X_train, y_train, X_val=None, y_val=None, lr=1e-3, weight_d
 
     if best_state is not None:
         model.load_state_dict(best_state) # weights of the best validation epoch
-    
+    else:
+        # no early stopping, or the validation loss was never finite (diverged run)
+        # the last epoch that was actually trained
+        history["best_epoch"] = len(history["train_loss"])
+            
     return history, train_time
         
         
