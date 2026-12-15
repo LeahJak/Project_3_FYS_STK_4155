@@ -2,17 +2,11 @@
 #
 # The network of the lecture notes (Hjorth-Jensen, Sec. 10.10) and Raschka et al. (ch. 14), with 11 outputs:
 #   Conv(32, 3x3, P=1) - ReLU - MaxPool 2x2 - Conv(64, 3x3, P=1) - ReLU - MaxPool 2x2
-#   - Flatten - Dense 1024 - ReLU - Dropout 0.5 - Dense 11 (logits),
-# trained with Adam on minibatches of 64.
+#   - Flatten - Dense 1024 - ReLU - Dropout 0.5 - Dense 11 (logits), trained with Adam on minibatches of 64.
 #
-# Reused from the shared code: seed, N_CLASSES and make_batches (src/data.py), so the CNN is
-# trained on the same kind of shuffled minibatches as NeuralNetwork.train.
-#
-# LLM-assisted
-# ------------
-# Tool: Claude (Claude Opus 5.5, claude.ai, December 2026)
-# Role: Wrote the functions in this file from the PyTorch programs of the lecture notes
-#       (Sec. 10.10) and Raschka et al. (ch. 14); tested in tests/test_cnn.py.
+# LLM-declaration: Claude (Claude Opus 5.5, claude.ai, December 2026) wrote the functions
+#                  in this file from the PyTorch programs of Hjort-Jensen (Sec. 10.10) 
+#                  and Raschka et al. (ch. 14)
 
 import copy
 import time

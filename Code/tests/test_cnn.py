@@ -1,11 +1,9 @@
 # Tests for src/cnn.py. Run from the Code/ directory with: pytest -v tests/test_cnn.py
 #
-# LLM-assisted
-# ------------
-# Tool: Claude (Claude Opus 5.5, claude.ai, December 2026)
-# Role: Wrote the tests: parameter count against the formulas of the lecture notes, valid
-#       probabilities for save_results, and learning a problem with a known answer
-#       (the counterpart of test_network_on_ols for the FFNN).
+# LLM-declaration:Claude (Claude Opus 5.5, claude.ai, December 2026) wrote the tests. 
+#                 - parameter count against the formulas of the lecture notes
+#                 - valid probabilities for save_results
+#                 - learning a problem with a known answer
 
 import numpy as np
 import pytest
