@@ -1,0 +1,15 @@
+{
+    "seed": 2026,
+    "gamma": 0.001,
+    "lambda": 0.001,
+    "regularization": "L2",
+    "penalize_bias": false,
+    "hidden_layers": [
+        100,
+        100
+    ],
+    "activation": "ReLU",
+    "epochs": 19,
+    "batch_size": 100,
+    "optimizer": "Adam"
+}
