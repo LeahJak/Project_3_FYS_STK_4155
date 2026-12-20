@@ -1,0 +1,19 @@
+{
+    "seed": 2026,
+    "lr": 0.001,
+    "weight_decay": 0.001,
+    "epochs": 4,
+    "batch_size": 64,
+    "optimizer": "Adam",
+    "n_filters": [
+        32,
+        64
+    ],
+    "kernel_size": 3,
+    "n_dense": 1024,
+    "dropout": 0.5,
+    "standardization": {
+        "mean": 0.46802823658325304,
+        "std": 0.2974209246855973
+    }
+}
