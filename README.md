@@ -1,6 +1,7 @@
 # FYS-STK3155/4155 Project 3: Classifying organs in CT images
  
 Group members: Nora Arnesen, Viktoria Krogen, Natalie Kristiansen, Leah Jakobsen
+
  
 This repository contains the code, results and report for Project 3 in FYS-STK3155/4155, fall 2026 (Path B: a classification study with several methods). We classify 28×28 axial CT slices of 11 abdominal organs from **OrganAMNIST** (MedMNIST v2) with logistic regression, our own feed-forward neural network from Project 2, a random forest, gradient boosting and a convolutional neural network (PyTorch). All methods are evaluated on the same test set and compared with the published MedMNIST benchmarks.
 
@@ -42,7 +43,6 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r Code/requirements.txt
 nbstripout --install          # strips notebook outputs on commit (once per clone)
 ```
-
 This installs the required packages in the virtual environment. Make sure the environment is activated whenever you run the project.
 
 
@@ -66,15 +66,8 @@ Open each notebook in `Code/notebooks/` and run **Kernel → Restart & Run All**
 | `05_cnn.ipynb` | CNN (PyTorch): search, learning curve, filters and feature maps, final model | `results/cnn.npz`, `configs/cnn.json` |
 | `06_comparison.ipynb` | All methods on the same test set | tables, figures |
 
-Notebooks 02–05 can be run in any order. Notebook 06 only reads the saved results, so it runs in seconds. The results of our runs are included in `results/` and `configs/`, so 06 can be run without retraining. Notebooks 03 and 05 take the longest; the CNN search takes roughly half an hour on a CPU.
- 
-The rules all methods follow:
- 
-- **The test set is used once.** All tuning uses the training and validation data only (`load_train_val()`). `load_test()` is called once per method, in the last cell of its notebook, which trains the final model on the training set and saves the results. Nothing was tuned after that.
+Notebooks 02–05 can be run in any order. Notebook 06 only reads the saved results, so it runs in seconds. The results of our runs are included in `results/` and `configs/`, so 06 can be run without retraining. Notebooks 03 and 05 take the longest (roughly an hour). 
 
-- **Common results format.** Every method saves its test-set class probabilities (17 778 × 11, rows summing to 1), the true labels, the training time of the final model and the number of trainable parameters with `save_results()` in `src/evaluation.py`, and its chosen hyperparameters with `save_config()`. For the trees, the number of leaves is counted instead of parameters (see `notes` in the result files).
-
-- **Seeds.** All randomness uses the seed 2026 (`src.data.seed`): `np.random.default_rng(seed)`, `random_state=seed` in scikit-learn and `torch.manual_seed(seed)`. On a CPU, repeated runs give identical results; on a GPU, PyTorch may differ in the last decimals. Training times were measured on one computer and will differ on others.
 
 ## Running tests
  
@@ -88,7 +81,7 @@ pytest -v
 
 ## Use of LLMs
 
-LLMs were used to set up the repository structure, `src/data.py`, `src/evaluation.py`, the tests in `tests/test_cnn.py`, the notebook skeletons and the first draft of this README (Claude, November 2026). Every LLM-assisted function carries an `LLM-assisted` tag. For the full declaration, see the appendix of the report.
+Every LLM-assisted function carries an `LLM-assisted` tag. For the full declaration, see the appendix of the report.
 
 
 ## Data references:
